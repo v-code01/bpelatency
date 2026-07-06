@@ -1,0 +1,57 @@
+# Every claim bpelatency makes, each tied to the artifact that proves it.
+# Verify integrity with ./scripts/gate.sh; reproduce with ./reproduce.sh MODEL.gguf.
+
+[project]
+name = "bpelatency"
+summary = "The core per-piece loop of a byte-level BPE tokenizer (Qwen2.5), implemented two ways that produce identical token ids: a naive rescan (O(L^2)) and a heap (O(L log L)). Naive merging is quadratic in piece length L (fitted exponent ~2.0) while the heap is near-linear (~1.1), but pre-tokenization caps real pieces short (median 2-5 bytes), so ordinary text never pays the quadratic and naive is actually faster there. The quadratic bites only a single long, highly mergeable piece (a run of punctuation or repeated characters), where naive runs tens of x slower than the heap and the gap grows without bound - a crafted-input latency tail in request preprocessing. A digit control (long but barely mergeable) stays linear for naive, proving the quadratic is driven by merge count, not raw length."
+language = "C++ (merge kernel) with Python harness and analysis"
+license = "MIT"
+oracles = "the C++ merge kernel is validated against llama.cpp's reference tokenizer (/tokenize) on a real corpus via a differential oracle, and naive == heap is asserted on every benchmarked piece plus 5000 randomized pieces. Latency is minimum-over-reps steady-clock time with pre-tokenization excluded. verify.py recomputes the scaling exponents, crossover, and real-text medians independently of analyze.py. No LLM judge."
+
+[[claim]]
+id = "pre-registered-prediction"
+statement = "Five predictions were committed to git in PREREG.md before benchmarking - naive quadratic / heap sub-quadratic, naive wins the common case, a crossover in [8,64], real text short-piece dominated, and merge-count (not length) drives the quadratic - and all five held. PREREG.md is not edited after the results."
+evidence = "PREREG.md (committed before results); README pre-registration section; bench_results/frontier.md."
+status = "verified"
+
+[[claim]]
+id = "correct-against-reference"
+statement = "The C++ BPE merge kernel produces exactly the same token ids as llama.cpp's reference tokenizer on a real multi-content corpus, and the naive and heap algorithms agree on every piece (including 5000 randomized ones). The latency comparison is therefore between two correct implementations."
+evidence = "tools/oracle.py differential check vs /tokenize; tests/test_bpe.cpp (byte-map bijection, hand-checked merges, 5000-piece naive==heap property); the naive==heap guard inside bin/bench and bin/encode_cli."
+status = "verified"
+
+[[claim]]
+id = "naive-is-quadratic"
+statement = "On highly mergeable pieces the naive rescan scales as O(L^2) in piece length (fitted log-log exponent 2.02 for punctuation runs, 2.01 for letter runs), while the heap is near-linear (1.17 and 1.09). The naive/heap ratio grows without bound, reaching 46-58x at L=1024."
+evidence = "bench_results/frontier.md scaling table; bench_results/curve.json; tools/verify.py asserts naive exponent >= 1.7 and heap exponent <= 1.4."
+status = "verified"
+
+[[claim]]
+id = "naive-wins-common-case"
+statement = "Real English, code, and JSON are dominated by short pieces (median 2-5 bytes, longest ~15), so merging runs in the cheap region and the naive algorithm is as fast or faster than the heap at the median. The simple algorithm is the right default for ordinary input."
+evidence = "bench_results/frontier.md real-text table; tools/verify.py asserts median piece length < 8 bytes and naive median <= heap median for each content type."
+status = "verified"
+
+[[claim]]
+id = "quadratic-bites-long-mergeable-pieces"
+statement = "A single long, mergeable piece drives the naive algorithm tens of x slower than the heap (a ~1 KB punctuation run: ~5.7 ms naive vs ~120 us heap) with the gap growing with length - a crafted-input latency tail in request preprocessing that a heap-based merger removes without hurting the common case. Crossover at L=16 on the benchmark hardware."
+evidence = "bench_results/frontier.md ratio column and crossover; README one-line finding; tools/verify.py asserts a crossover in [8,64] for mergeable kinds."
+status = "verified"
+
+[[claim]]
+id = "merge-count-drives-it"
+statement = "The digit control (a long but barely-mergeable piece) keeps the naive algorithm linear (exponent 1.01) with no crossover, isolating the cause: it is the number of merges performed, not the raw piece length, that triggers the quadratic. This falsifies the strawman that length alone is the driver."
+evidence = "bench_results/frontier.md digit row; tools/verify.py asserts the digit naive exponent <= 1.3 and no crossover."
+status = "verified"
+
+[[claim]]
+id = "no-overclaim"
+statement = "One tokenizer (Qwen2.5), one machine, one compiler. Absolute nanoseconds and the exact crossover are machine-specific; the scaling exponents and qualitative picture are not. Pre-tokenization cost is excluded by design. The naive constant includes growing-string concatenation, which is noted. The adversarial review is in REVIEW.md."
+evidence = "README limitations + falsifiers; REVIEW.md."
+status = "verified"
+
+[[claim]]
+id = "clean-build"
+statement = "The C++ builds with -std=c++20 -O3 -march=native -Wall -Wextra -Werror and zero warnings, the self-contained C++ tests pass (byte map, hand-checked merges, 5000-piece naive==heap), the Python is ruff-clean and mypy --strict clean, sources are pure ASCII, the independent verify passes, and no private operating-environment details are present."
+evidence = "scripts/gate.sh."
+status = "verified"

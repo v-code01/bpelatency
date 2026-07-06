@@ -1,0 +1,42 @@
+{
+  "synthetic": {
+    "punct": {
+      "naive_slope": 2.0228389519634673,
+      "heap_slope": 1.1653335493909895,
+      "ratio_1024": 47.972809667673715
+    },
+    "alpha": {
+      "naive_slope": 2.0284614472177283,
+      "heap_slope": 1.1092814523232957,
+      "ratio_1024": 57.488049744869784
+    },
+    "digit": {
+      "naive_slope": 1.0054366244609334,
+      "heap_slope": 0.9156215898786536,
+      "ratio_1024": 0.8448950779695822
+    }
+  },
+  "real": {
+    "english": {
+      "pieces": 88,
+      "median_len": 5.0,
+      "max_len": 14,
+      "naive_med": 145.5,
+      "heap_med": 208.0
+    },
+    "code": {
+      "pieces": 117,
+      "median_len": 4.0,
+      "max_len": 15,
+      "naive_med": 83.0,
+      "heap_med": 166.0
+    },
+    "json": {
+      "pieces": 751,
+      "median_len": 2.0,
+      "max_len": 6,
+      "naive_med": 0.0,
+      "heap_med": 83.0
+    }
+  }
+}
