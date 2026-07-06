@@ -22,7 +22,7 @@ status = "verified"
 
 [[claim]]
 id = "naive-is-quadratic"
-statement = "On highly mergeable pieces the naive rescan scales as O(L^2) in piece length (fitted log-log exponent 2.02 for punctuation runs, 2.01 for letter runs), while the heap is near-linear (1.17 and 1.09). The naive/heap ratio grows without bound, reaching 46-58x at L=1024."
+statement = "On highly mergeable pieces the naive rescan scales as O(L^2) in piece length (fitted log-log exponent 2.02 for punctuation runs, 2.03 for letter runs), while the heap is near-linear (1.17 and 1.11). The naive/heap ratio grows without bound, reaching 48-58x at L=1024."
 evidence = "bench_results/frontier.md scaling table; bench_results/curve.json; tools/verify.py asserts naive exponent >= 1.7 and heap exponent <= 1.4."
 status = "verified"
 
@@ -34,7 +34,7 @@ status = "verified"
 
 [[claim]]
 id = "quadratic-bites-long-mergeable-pieces"
-statement = "A single long, mergeable piece drives the naive algorithm tens of x slower than the heap (a ~1 KB punctuation run: ~5.7 ms naive vs ~120 us heap) with the gap growing with length - a crafted-input latency tail in request preprocessing that a heap-based merger removes without hurting the common case. Crossover at L=16 on the benchmark hardware."
+statement = "A single long, mergeable piece drives the naive algorithm tens of x slower than the heap (a ~1 KB punctuation run: ~6.0 ms naive vs ~124 us heap) with the gap growing with length - a crafted-input latency tail in request preprocessing that a heap-based merger removes without hurting the common case. Crossover at L=16 on the benchmark hardware."
 evidence = "bench_results/frontier.md ratio column and crossover; README one-line finding; tools/verify.py asserts a crossover in [8,64] for mergeable kinds."
 status = "verified"
 

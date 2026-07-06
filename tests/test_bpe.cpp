@@ -90,12 +90,54 @@ void test_naive_equals_heap_random() {
     }
 }
 
+// Write a table where a RIGHT-hand merge symbol itself grows while the adjacency to its left persists,
+// so the heap must skip a candidate whose recorded right symbol has changed. Symbols a,b,c,d with the
+// (b c) merge ranked strictly below (a b): on the piece "abc" the heap pops (b,c) first (rank 0),
+// growing sym at b's slot from "b" to "bc" while a still points at that slot; the still-queued (a,b)
+// candidate then pops with next[a] unchanged and dead[b] false, so the ONLY thing that has changed is
+// sym[b].size() - forcing the `sym[b].size() != c.blen` branch of the stale guard. This exercises the
+// subtle staleness case the two-pointer size stamps exist to catch.
+void write_growing_tables(const std::string& vocab, const std::string& merges) {
+    std::ofstream vf(vocab);
+    vf << "0\ta\n1\tb\n2\tc\n3\td\n4\tbc\n5\tab\n6\tcd\n7\tbcd\n8\tabc\n9\tabcd\n";
+    std::ofstream mf(merges);
+    // Ranks: (b c) is lowest so it fires before (a b), which is what makes sym[b] grow under a live
+    // (a,b) candidate. The rest give random pieces a richer merge table to walk.
+    mf << "b\tc\n"    // rank 0
+       << "a\tb\n"    // rank 1
+       << "c\td\n"    // rank 2
+       << "bc\td\n"   // rank 3  (right symbol "bc" can grow again)
+       << "a\tbc\n"   // rank 4
+       << "ab\tcd\n"; // rank 5
+}
+
+void test_heap_stale_guard() {
+    const std::string v = "bin/_grow_vocab.tsv", m = "bin/_grow_merges.tsv";
+    write_growing_tables(v, m);
+    bpe::Tokenizer tok;
+    tok.load(v, m);
+    // Crafted piece that drives sym[b] to grow beneath a live (a,b) candidate (see write_growing_tables).
+    check(tok.encode_naive("abc") == tok.encode_heap("abc"), "naive == heap on growing-right piece abc");
+    check(tok.encode_naive("abcd") == tok.encode_heap("abcd"), "naive == heap on abcd over growing table");
+    // Random pieces over the richer table: the invariant must hold everywhere, including the stale paths.
+    uint64_t s = 0xD1B54A32D192ED03ULL;
+    const char alphabet[] = "abcd";
+    for (int t = 0; t < 5000; ++t) {
+        size_t len = 1 + (xorshift(s) % 32);
+        std::string piece;
+        for (size_t i = 0; i < len; ++i) piece.push_back(alphabet[xorshift(s) % 4]);
+        check(tok.encode_naive(piece) == tok.encode_heap(piece),
+              "naive == heap on random piece over growing table");
+    }
+}
+
 }  // namespace
 
 int main() {
     test_byte_map();
     test_tiny_merges();
     test_naive_equals_heap_random();
+    test_heap_stale_guard();
     std::printf("OK: %d checks passed\n", g_checks);
     return 0;
 }

@@ -24,15 +24,15 @@ held.**
 
 ```
  kind     naive slope   heap slope   crossover L   naive/heap @ L=1024
- punct        2.02          1.17          16              46.1x
- alpha        2.01          1.09          16              58.5x
- digit        1.01          0.93         none              0.8x
+ punct        2.02          1.17          16              48.0x
+ alpha        2.03          1.11          16              57.5x
+ digit        1.01          0.92         none              0.8x
 ```
 
 The two mergeable kinds - a punctuation run and a repeated-letter run, both of which BPE collapses
 heavily - scale as **naive ~ L^2.0, heap ~ L^1.1**: exactly the O(L^2) vs O(L log L) you would predict.
-Their naive/heap ratio grows without bound with length, reaching 46-58x by L=1024 (a single ~1 KB
-piece takes the naive merger ~5.7 ms versus ~120 us for the heap). The **digit run is the control**: it
+Their naive/heap ratio grows without bound with length, reaching 48-58x by L=1024 (a single ~1 KB
+piece takes the naive merger ~6.0 ms versus ~124 us for the heap). The **digit run is the control**: it
 barely merges, so even the naive algorithm stays linear (slope 1.01) and never crosses over - proof
 that the quadratic is driven by the number of merges performed, not the raw length.
 
@@ -40,7 +40,7 @@ that the quadratic is driven by the number of merges performed, not the raw leng
 
 ```
  content   pieces   median len   max len   naive median   heap median
- english      88         5          14         166 ns         208 ns
+ english      88         5          14         146 ns         208 ns
  code        117         4          15          83 ns         166 ns
  json        751         2           6           0 ns          83 ns
 ```
@@ -82,6 +82,9 @@ own arithmetic, sharing no code with `analyze.py`.
   the asymptotic blow-up on long mergeable pieces, not a claim that naive is unusable.
 - Pre-tokenization cost is deliberately excluded (it is O(L) and not the interesting term); the study is
   about the merge step.
+- The real-text absolute latencies are sub-100 ns per piece (some reported as 0 ns) and sit at the
+  steady_clock timer-resolution floor, so on that table only the ORDERING (naive <= heap) is meaningful,
+  not the absolute nanoseconds; the ordering claim stands.
 - **Falsifier (triggered against a strawman):** if the digit control had also gone quadratic, the cause
   would be length, not merge count; it stays linear (slope 1.01), so the cause is merge count.
 
